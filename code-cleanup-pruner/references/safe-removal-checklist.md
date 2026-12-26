@@ -19,17 +19,12 @@ Use this checklist before finalizing duplicate/dead-code cleanup.
 
 ## Validation Gate
 
-Run the strongest available commands:
+Select checks for affected behavior and consumers. Use tests, lint, build/typecheck, and domain smoke checks where they verify the change; broaden for shared contracts, packaging, or observed failures. Complete required project gates. For prose-only cleanup, verify content and references without requiring application builds.
 
-1. Tests (prefer full suite)
-2. Lint
-3. Build/typecheck
-4. Any domain-specific smoke checks
-
-If full validation cannot run, state exactly what was not run and why.
+State exactly which relevant checks ran, which could not run, and why.
 
 ## Regression Guard
 
 1. Re-check exports/public entrypoints after removals.
 2. Watch for runtime-only references (dynamic imports, reflection, framework conventions).
-3. If uncertain, prefer deprecating + TODO with owner/date instead of deleting immediately.
+3. If runtime reachability is uncertain, investigate callers and dynamic references before removal. Leave the candidate unchanged and report the unresolved evidence if it cannot be established; do not add a speculative deprecation path.
