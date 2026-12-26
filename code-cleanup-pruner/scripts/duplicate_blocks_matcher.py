@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -28,19 +27,25 @@ class DuplicateGroup:
         return len({occurrence.path for occurrence in self.locations})
 
 
-def window_hash(lines: list[str]) -> str:
-    joined = "\n".join(lines).encode("utf-8", errors="ignore")
-    return hashlib.sha1(joined).hexdigest()
+def window_hash(window: str) -> str:
+    return hashlib.sha1(window.encode("utf-8", errors="ignore")).hexdigest()
 
 
 def find_duplicates(
     files: list[Path], root: Path, min_lines: int, min_chars: int
 ) -> dict[str, list[Occurrence]]:
-    matches: dict[str, list[Occurrence]] = defaultdict(list)
+    # Keep first-seen order for tied scores, but allocate a list only on a repeat.
+    index: dict[str, Occurrence | list[Occurrence]] = {}
     for path in files:
         for block_hash, occurrence in duplicate_windows_for_file(path, root, min_lines, min_chars):
-            matches[block_hash].append(occurrence)
-    return matches
+            previous = index.get(block_hash)
+            if previous is None:
+                index[block_hash] = occurrence
+            elif isinstance(previous, list):
+                previous.append(occurrence)
+            else:
+                index[block_hash] = [previous, occurrence]
+    return {key: hits for key, hits in index.items() if isinstance(hits, list)}
 
 
 def duplicate_windows_for_file(
@@ -50,12 +55,10 @@ def duplicate_windows_for_file(
     rel = str(path.relative_to(root))
 
     for start, window in enumerate(windows(norm_lines, min_lines)):
-        if len(" ".join(window)) < min_chars:
-            continue
-
-        block_hash = window_hash(window)
-        start_line = line_numbers[start]
-        yield block_hash, Occurrence(path=rel, line=start_line)
+        # Each start maps to a distinct original line, including within one file.
+        joined = "\n".join(window)
+        if len(joined) >= min_chars:
+            yield window_hash(joined), Occurrence(path=rel, line=line_numbers[start])
 
 
 def windows(lines: list[str], size: int) -> Iterable[list[str]]:
@@ -64,11 +67,11 @@ def windows(lines: list[str], size: int) -> Iterable[list[str]]:
 
 
 def ranked_duplicate_groups(matches: dict[str, list[Occurrence]]) -> list[DuplicateGroup]:
-    groups = [
-        DuplicateGroup(sorted(set(occurrences), key=occurrence_key))
-        for occurrences in matches.values()
-        if len(set(occurrences)) >= 2
-    ]
+    groups = []
+    for occurrences in matches.values():
+        unique = set(occurrences)
+        if len(unique) >= 2:
+            groups.append(DuplicateGroup(sorted(unique, key=occurrence_key)))
     return sorted(groups, key=score_group, reverse=True)
 
 

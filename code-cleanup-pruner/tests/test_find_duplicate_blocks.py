@@ -53,6 +53,18 @@ class FindDuplicateBlocksTests(unittest.TestCase):
                 self.assertIn("one.py:", result.stdout)
                 self.assertIn("two.py:", result.stdout)
 
+    def test_keeps_distinct_starts_in_one_file(self) -> None:
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "one.py").write_text("alpha\nbeta\n# gap\nalpha\nbeta\n", encoding="utf-8")
+            result = run_duplicate_scan(root, "--min-lines", "2", "--min-chars", "10")
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("occurrences=2 distinct_files=1", result.stdout)
+            self.assertIn("one.py:1", result.stdout)
+            self.assertIn("one.py:4", result.stdout)
+
     def test_cli_ignores_configured_directories(self) -> None:
         from tempfile import TemporaryDirectory
 
