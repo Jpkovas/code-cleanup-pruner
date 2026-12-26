@@ -47,7 +47,6 @@ def duplicate_windows_for_file(
     path: Path, root: Path, min_lines: int, min_chars: int
 ) -> Iterable[tuple[str, Occurrence]]:
     norm_lines, line_numbers = normalize_lines(path)
-    seen_in_file: set[tuple[str, int]] = set()
     rel = str(path.relative_to(root))
 
     for start, window in enumerate(windows(norm_lines, min_lines)):
@@ -56,11 +55,6 @@ def duplicate_windows_for_file(
 
         block_hash = window_hash(window)
         start_line = line_numbers[start]
-        key = (block_hash, start_line)
-        if key in seen_in_file:
-            continue
-
-        seen_in_file.add(key)
         yield block_hash, Occurrence(path=rel, line=start_line)
 
 
