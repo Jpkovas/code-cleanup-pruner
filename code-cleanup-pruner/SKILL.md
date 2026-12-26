@@ -7,7 +7,7 @@ description: Remove duplicate and dead code safely while preserving behavior. Us
 
 ## Overview
 
-Follow a behavior-preserving cleanup workflow: detect candidates, remove only what is defensible, and prove no regressions with lint/build/tests before finishing.
+Follow a behavior-preserving cleanup workflow: detect candidates, remove only what is defensible, and verify affected behavior before finishing.
 
 ## Workflow
 
@@ -15,11 +15,11 @@ Follow a behavior-preserving cleanup workflow: detect candidates, remove only wh
 
 1. Inspect current repo state with `git status --short`.
 2. Identify validation commands used by the project (`test`, `lint`, `build`, static analysis).
-3. Run at least one relevant validation command before editing to establish a baseline.
+3. Establish a baseline with relevant checks when needed to distinguish existing failures from regressions; use reference and content checks for prose-only changes.
 
 ### 2) Find Cleanup Candidates
 
-Use multiple signals instead of guessing:
+Choose signals relevant to the requested cleanup; scanner matches and stale markers identify candidates, not proof of safe removal:
 
 1. Run `scripts/find_duplicate_blocks.py . --min-lines 10` to detect repeated code blocks.
 2. Search for stale markers:
@@ -52,8 +52,8 @@ Avoid risky removals unless explicitly requested:
 
 ### 5) Validate Before Delivery
 
-1. Run the strongest available checks (prefer full test suite, lint, and build).
-2. If full suite is unavailable, run the broadest subset and state the limitation.
+1. Validate changed behavior and directly affected consumers with focused checks. Broaden to the full suite, lint, build, or platform checks when shared contracts, packaging, or observed failures justify it.
+2. Complete required project gates, fix regressions caused by the cleanup, and state any checks that could not run and their practical limits.
 3. Confirm no accidental API/export removals.
 4. Use `references/safe-removal-checklist.md` as the final gate.
 
