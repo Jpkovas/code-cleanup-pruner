@@ -83,9 +83,7 @@ def normalize_line(raw: str, in_block_comment: bool) -> tuple[str | None, bool]:
     text = raw.strip()
     if not text:
         return None, in_block_comment
-    if in_block_comment:
-        return None, "*/" not in text
-    if text.startswith("/*"):
+    if in_block_comment or text.startswith("/*"):
         return None, "*/" not in text
     if text.startswith(("//", "#")):
         return None, in_block_comment

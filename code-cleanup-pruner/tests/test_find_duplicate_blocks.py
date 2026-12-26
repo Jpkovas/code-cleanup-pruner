@@ -94,6 +94,13 @@ class FindDuplicateBlocksTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertIn("No duplicate blocks found", result.stdout)
 
+    def test_rejects_nonpositive_window_sizes(self) -> None:
+        for size in ("0", "-1"):
+            with self.subTest(size=size):
+                result = run_duplicate_scan(ROOT, "--min-lines", size, "--min-chars", "0")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("--min-lines must be positive", result.stderr)
+
     def test_missing_root_fails_cleanly(self) -> None:
         from tempfile import TemporaryDirectory
 

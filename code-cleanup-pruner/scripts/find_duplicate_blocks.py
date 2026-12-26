@@ -48,7 +48,10 @@ def parse_args() -> argparse.Namespace:
         default=60,
         help="Minimum normalized characters in each window (default: 60).",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.min_lines < 1:
+        parser.error("--min-lines must be positive")
+    return args
 
 
 def main() -> int:
